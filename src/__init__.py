@@ -1,2 +1,0 @@
-"""Pseudo Random Game Package"""
-
