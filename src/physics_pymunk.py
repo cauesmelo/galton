@@ -115,6 +115,68 @@ class PhysicsWorld:
             )
 
 
+class Buckets:
+    """Collection buckets at the bottom"""
+    
+    def __init__(
+        self,
+        physics_world: PhysicsWorld,
+        left_x: int,
+        right_x: int,
+        bottom_y: int,
+        num_buckets: int,
+        height: int,
+    ):
+        self.physics_world = physics_world
+        self.left_x = left_x
+        self.right_x = right_x
+        self.bottom_y = bottom_y
+        self.num_buckets = num_buckets
+        self.height = height
+        self.top_y = bottom_y - height
+        
+        self.bucket_width = (right_x - left_x) / num_buckets
+        self.dividers = []
+        
+        self._create_buckets()
+    
+    def _create_buckets(self):
+        """Create bucket dividers and bottom"""
+        # Create bottom floor
+        self.physics_world.create_static_segment(
+            (self.left_x, self.bottom_y),
+            (self.right_x, self.bottom_y),
+            5
+        )
+        
+        # Create vertical dividers between buckets
+        for i in range(self.num_buckets + 1):
+            x = self.left_x + i * self.bucket_width
+            body, shape = self.physics_world.create_static_segment(
+                (x, self.top_y),
+                (x, self.bottom_y),
+                3
+            )
+            self.dividers.append((x, self.top_y, x, self.bottom_y))
+    
+    def draw(self, surface: pygame.Surface):
+        """Draw the buckets"""
+        divider_color = (100, 100, 100)
+        
+        # Draw vertical dividers
+        for x1, y1, x2, y2 in self.dividers:
+            pygame.draw.line(surface, divider_color, (int(x1), int(y1)), (int(x2), int(y2)), 5)
+        
+        # Draw bottom line
+        pygame.draw.line(
+            surface,
+            (120, 120, 120),
+            (int(self.left_x), int(self.bottom_y)),
+            (int(self.right_x), int(self.bottom_y)),
+            5
+        )
+
+
 class GaltonBoard:
     """Galton Board with pins"""
 

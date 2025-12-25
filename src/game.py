@@ -11,7 +11,7 @@ from src.config import (
     SECOND_MONITOR_Y,
 )
 from src.ui import UISystem, UILayer, UIBuilder
-from src.physics_pymunk import PhysicsWorld, FunnelWithGate, GaltonBoard
+from src.physics_pymunk import PhysicsWorld, FunnelWithGate, GaltonBoard, Buckets
 import random
 
 
@@ -232,9 +232,35 @@ class Game:
             tube_height=tube_height,
         )
 
+        # Create side walls to contain balls
+        wall_thickness = 5
+        # Left wall (starts after the left panel)
+        self.physics_world.create_static_segment(
+            (left_panel_width, 0), (left_panel_width, SCREEN_HEIGHT), wall_thickness
+        )
+        # Right wall
+        self.physics_world.create_static_segment(
+            (SCREEN_WIDTH, 0), (SCREEN_WIDTH, SCREEN_HEIGHT), wall_thickness
+        )
+
+        self.left_wall_x = left_panel_width
+        self.right_wall_x = SCREEN_WIDTH
+
         # Create Galton board pins based on level
         self.galton_board = None
         self._create_galton_board()
+
+        # Create collection buckets at the bottom
+        bucket_height = 200
+        bucket_bottom_y = SCREEN_HEIGHT - 20
+        self.buckets = Buckets(
+            physics_world=self.physics_world,
+            left_x=left_panel_width,  # Connect to left wall
+            right_x=SCREEN_WIDTH,  # Connect to right wall
+            bottom_y=bucket_bottom_y,
+            num_buckets=6,
+            height=bucket_height,
+        )
 
         self.ball_spawn_timer = 0
         self.balls_to_spawn = 0
@@ -350,7 +376,9 @@ class Game:
             # Spawn balls gradually
             if self.balls_to_spawn > 0:
                 self.ball_spawn_timer += 1
-                if self.ball_spawn_timer >= 3:  # Spawn every 3 frames
+                if (
+                    self.ball_spawn_timer >= 8
+                ):  # Spawn every 15 frames (increased delay)
                     self.ball_spawn_timer = 0
                     # Spawn ball at random position at top of funnel
                     spawn_x = self.funnel.x + random.randint(-100, 100)
@@ -371,6 +399,26 @@ class Game:
     def draw(self):
         """Draw everything"""
         self.screen.fill(BLACK)
+
+        # Draw side walls
+        wall_color = (80, 80, 80)
+        pygame.draw.line(
+            self.screen,
+            wall_color,
+            (self.left_wall_x, 0),
+            (self.left_wall_x, SCREEN_HEIGHT),
+            3,
+        )
+        pygame.draw.line(
+            self.screen,
+            wall_color,
+            (self.right_wall_x, 0),
+            (self.right_wall_x, SCREEN_HEIGHT),
+            3,
+        )
+
+        # Draw buckets
+        self.buckets.draw(self.screen)
 
         # Draw funnel
         self.funnel.draw(self.screen)
