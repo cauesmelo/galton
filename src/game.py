@@ -11,6 +11,8 @@ from src.config import (
     SECOND_MONITOR_Y,
 )
 from src.ui import UISystem, UILayer, UIBuilder
+from src.physics_pymunk import PhysicsWorld, FunnelWithGate
+import random
 
 
 class Game:
@@ -36,6 +38,9 @@ class Game:
         # Initialize UI system
         self.ui_system = UISystem()
         self._setup_ui()
+
+        # Initialize physics simulation
+        self._setup_physics()
 
     def _setup_ui(self):
         """Setup the UI elements"""
@@ -198,6 +203,39 @@ class Game:
 
         self.ui_system.add_layer(main_layer)
 
+    def _setup_physics(self):
+        """Setup the physics simulation area on the right side"""
+        # Calculate right area dimensions (left panel takes 35%)
+        left_panel_width = int(SCREEN_WIDTH * 0.35)
+        right_area_width = SCREEN_WIDTH - left_panel_width
+        right_area_x = left_panel_width
+
+        # Create Pymunk physics world
+        self.physics_world = PhysicsWorld()
+        self.physics_world.setup_draw_options(self.screen)
+
+        # Create funnel with tube in the right area
+        funnel_x = right_area_x + right_area_width // 2
+        funnel_y = 50
+        funnel_top_width = int(right_area_width)
+        tube_width = 60  # Opening width
+        funnel_height = 150  # Taller funnel for more gradual slope
+        tube_height = SCREEN_HEIGHT - funnel_y - funnel_height - 80
+
+        self.funnel = FunnelWithGate(
+            physics_world=self.physics_world,
+            x=funnel_x,
+            y=funnel_y,
+            top_width=funnel_top_width,
+            tube_width=tube_width,
+            funnel_height=funnel_height,
+            tube_height=tube_height,
+        )
+
+        self.ball_spawn_timer = 0
+        self.balls_to_spawn = 0
+        self.is_simulating = False
+
     def set_level(self, level: int):
         """Set the current level and update button highlights"""
         self.current_level = level
@@ -215,7 +253,14 @@ class Game:
         print(
             f"Starting simulation: Level {self.current_level}, Balls {self.current_balls}"
         )
-        # TODO: Implement simulation logic here
+        # Clear previous simulation
+        self.physics_world.clear_balls()
+        self.balls_to_spawn = self.current_balls
+        self.ball_spawn_timer = 0
+        self.is_simulating = True
+
+        # Open the gate to let balls through
+        self.funnel.open_gate()
 
     def _update_button_selection(self):
         """Update button colors to show which is selected"""
@@ -277,11 +322,40 @@ class Game:
         """Update game state"""
         self.ui_system.update()
 
+        # Update physics simulation
+        if self.is_simulating:
+            # Spawn balls gradually
+            if self.balls_to_spawn > 0:
+                self.ball_spawn_timer += 1
+                if self.ball_spawn_timer >= 3:  # Spawn every 3 frames
+                    self.ball_spawn_timer = 0
+                    # Spawn ball at random position at top of funnel
+                    spawn_x = self.funnel.x + random.randint(-100, 100)
+                    spawn_y = self.funnel.y + 10
+                    self.physics_world.create_ball(
+                        spawn_x, spawn_y, radius=10, color=(0, 0, 255)
+                    )
+                    self.balls_to_spawn -= 1
+            else:
+                # All balls spawned, check if we should close gate after all pass
+                if len(self.physics_world.balls) == 0:
+                    self.is_simulating = False
+                    self.funnel.close_gate()
+
+        # Always update physics
+        self.physics_world.update()
+
     def draw(self):
         """Draw everything"""
         self.screen.fill(BLACK)
 
-        # Draw UI
+        # Draw funnel
+        self.funnel.draw(self.screen)
+
+        # Draw physics objects (balls)
+        self.physics_world.draw(self.screen)
+
+        # Draw UI (on top)
         self.ui_system.draw(self.screen)
 
         pygame.display.flip()
