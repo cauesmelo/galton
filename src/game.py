@@ -27,6 +27,12 @@ class Game:
         self.running = True
         self.playing = False
 
+        # Game state
+        self.current_level = 4  # Default level
+        self.current_balls = 50  # Default balls
+        self.level_buttons = {}  # Store button references
+        self.ball_buttons = {}  # Store ball button references
+
         # Initialize UI system
         self.ui_system = UISystem()
         self._setup_ui()
@@ -69,16 +75,6 @@ class Game:
         button_spacing = 15
         start_y = padding + 50 + padding  # After label + spacing
 
-        # Button callbacks
-        def set_level_3():
-            print("Level 3 selected")
-
-        def set_level_4():
-            print("Level 4 selected")
-
-        def set_level_5():
-            print("Level 5 selected")
-
         # Create buttons
         button_3 = UIBuilder.create_button(
             x=padding,
@@ -86,10 +82,11 @@ class Game:
             width=button_width,
             height=button_height,
             text="3",
-            on_click=set_level_3,
+            on_click=lambda: self.set_level(3),
             font_size=32,
         )
         main_layer.manager.add_element(button_3)
+        self.level_buttons[3] = button_3
 
         button_4 = UIBuilder.create_button(
             x=padding,
@@ -97,10 +94,11 @@ class Game:
             width=button_width,
             height=button_height,
             text="4",
-            on_click=set_level_4,
+            on_click=lambda: self.set_level(4),
             font_size=32,
         )
         main_layer.manager.add_element(button_4)
+        self.level_buttons[4] = button_4
 
         button_5 = UIBuilder.create_button(
             x=padding,
@@ -108,12 +106,126 @@ class Game:
             width=button_width,
             height=button_height,
             text="5",
-            on_click=set_level_5,
+            on_click=lambda: self.set_level(5),
             font_size=32,
         )
         main_layer.manager.add_element(button_5)
+        self.level_buttons[5] = button_5
+
+        # Add "Balls" label
+        balls_label_y = start_y + (button_height + button_spacing) * 3 + padding
+        balls_label = UIBuilder.create_title(
+            x=padding,
+            y=balls_label_y,
+            width=left_panel_width - (padding * 2),
+            height=50,
+            text="Balls",
+            font_size=36,
+            text_color=(255, 255, 255),
+        )
+        main_layer.manager.add_element(balls_label)
+
+        # Add ball count buttons (25, 50, 100, 200)
+        balls_start_y = balls_label_y + 50 + padding
+
+        ball_button_25 = UIBuilder.create_button(
+            x=padding,
+            y=balls_start_y,
+            width=button_width,
+            height=button_height,
+            text="25",
+            on_click=lambda: self.set_balls(25),
+            font_size=32,
+        )
+        main_layer.manager.add_element(ball_button_25)
+        self.ball_buttons[25] = ball_button_25
+
+        ball_button_50 = UIBuilder.create_button(
+            x=padding,
+            y=balls_start_y + button_height + button_spacing,
+            width=button_width,
+            height=button_height,
+            text="50",
+            on_click=lambda: self.set_balls(50),
+            font_size=32,
+        )
+        main_layer.manager.add_element(ball_button_50)
+        self.ball_buttons[50] = ball_button_50
+
+        ball_button_100 = UIBuilder.create_button(
+            x=padding,
+            y=balls_start_y + (button_height + button_spacing) * 2,
+            width=button_width,
+            height=button_height,
+            text="100",
+            on_click=lambda: self.set_balls(100),
+            font_size=32,
+        )
+        main_layer.manager.add_element(ball_button_100)
+        self.ball_buttons[100] = ball_button_100
+
+        ball_button_200 = UIBuilder.create_button(
+            x=padding,
+            y=balls_start_y + (button_height + button_spacing) * 3,
+            width=button_width,
+            height=button_height,
+            text="200",
+            on_click=lambda: self.set_balls(200),
+            font_size=32,
+        )
+        main_layer.manager.add_element(ball_button_200)
+        self.ball_buttons[200] = ball_button_200
+
+        # Set initial button colors and highlight defaults
+        self._update_button_selection()
 
         self.ui_system.add_layer(main_layer)
+
+    def set_level(self, level: int):
+        """Set the current level and update button highlights"""
+        self.current_level = level
+        self._update_button_selection()
+        print(f"Level {level} selected")
+
+    def set_balls(self, balls: int):
+        """Set the current ball count and update button highlights"""
+        self.current_balls = balls
+        self._update_button_selection()
+        print(f"Balls {balls} selected")
+
+    def _update_button_selection(self):
+        """Update button colors to show which is selected"""
+        # Colors
+        normal_color = (70, 70, 70)
+        selected_color = (50, 100, 200)
+        hover_color = (100, 100, 100)
+        selected_hover_color = (60, 120, 220)
+
+        # Update level buttons
+        for level, button in self.level_buttons.items():
+            if level == self.current_level:
+                # Selected state
+                button.bg_color = selected_color
+                button.hover_color = selected_hover_color
+                button.pressed_color = (40, 80, 160)
+            else:
+                # Normal state
+                button.bg_color = normal_color
+                button.hover_color = hover_color
+                button.pressed_color = (50, 50, 50)
+
+        # Update ball buttons
+        for balls, button in self.ball_buttons.items():
+            if balls == self.current_balls:
+                # Selected state
+                button.bg_color = selected_color
+                button.hover_color = selected_hover_color
+                button.pressed_color = (40, 80, 160)
+            else:
+                # Normal state
+                button.bg_color = normal_color
+                button.hover_color = hover_color
+                button.pressed_color = (50, 50, 50)
 
     def run(self):
         self.playing = True
