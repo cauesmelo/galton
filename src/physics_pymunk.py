@@ -52,6 +52,18 @@ class PhysicsWorld:
 
         return body, shape
 
+    def create_pin(self, x: float, y: float, radius: float = 5):
+        """Create a static pin (peg)"""
+        body = pymunk.Body(body_type=pymunk.Body.STATIC)
+        body.position = x, y
+
+        shape = pymunk.Circle(body, radius)
+        shape.friction = 0.3
+        shape.elasticity = 0.8  # More bouncy for pins
+
+        self.space.add(body, shape)
+        return body, shape
+
     def create_gate(
         self, x1: float, y1: float, x2: float, y2: float, thickness: float = 4.0
     ):
@@ -100,6 +112,70 @@ class PhysicsWorld:
                 highlight_color,
                 (int(pos.x - highlight_offset), int(pos.y - highlight_offset)),
                 int(radius // 2),
+            )
+
+
+class GaltonBoard:
+    """Galton Board with pins"""
+
+    def __init__(
+        self,
+        physics_world: PhysicsWorld,
+        center_x: int,
+        start_y: int,
+        rows: int,
+        spacing: int = 40,
+    ):
+        self.physics_world = physics_world
+        self.center_x = center_x
+        self.start_y = start_y
+        self.rows = rows
+        self.spacing = spacing
+        self.pins = []
+        self.pin_positions = []
+
+        self._create_pins()
+
+    def _create_pins(self):
+        """Create pins in triangular pattern"""
+        for row in range(self.rows):
+            num_pins = row + 1
+            row_y = self.start_y + row * (self.spacing / 2)
+
+            for i in range(num_pins):
+                # Center the row
+                total_width = (num_pins - 1) * self.spacing
+                pin_x = self.center_x - total_width / 2 + i * self.spacing
+                pin_y = row_y
+
+                # Create pin in physics world
+                body, shape = self.physics_world.create_pin(pin_x, pin_y, radius=6)
+                self.pins.append((body, shape))
+                self.pin_positions.append((pin_x, pin_y))
+
+    def clear_pins(self):
+        """Remove all pins from physics world"""
+        for body, shape in self.pins:
+            self.physics_world.space.remove(body, shape)
+        self.pins.clear()
+        self.pin_positions.clear()
+
+    def draw(self, surface: pygame.Surface):
+        """Draw the pins"""
+        for pin_x, pin_y in self.pin_positions:
+            # Draw pin shadow
+            shadow_offset = 2
+            pygame.draw.circle(
+                surface,
+                (40, 40, 40),
+                (int(pin_x + shadow_offset), int(pin_y + shadow_offset)),
+                6,
+            )
+            # Draw pin
+            pygame.draw.circle(surface, (200, 50, 50), (int(pin_x), int(pin_y)), 6)
+            # Draw highlight
+            pygame.draw.circle(
+                surface, (255, 150, 150), (int(pin_x - 2), int(pin_y - 2)), 3
             )
 
 

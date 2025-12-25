@@ -11,7 +11,7 @@ from src.config import (
     SECOND_MONITOR_Y,
 )
 from src.ui import UISystem, UILayer, UIBuilder
-from src.physics_pymunk import PhysicsWorld, FunnelWithGate
+from src.physics_pymunk import PhysicsWorld, FunnelWithGate, GaltonBoard
 import random
 
 
@@ -232,14 +232,37 @@ class Game:
             tube_height=tube_height,
         )
 
+        # Create Galton board pins based on level
+        self.galton_board = None
+        self._create_galton_board()
+
         self.ball_spawn_timer = 0
         self.balls_to_spawn = 0
         self.is_simulating = False
+
+    def _create_galton_board(self):
+        """Create Galton board pins based on current level"""
+        # Remove old pins if they exist
+        if self.galton_board:
+            self.galton_board.clear_pins()
+
+        # Calculate position for pins (between funnel and tube)
+        pins_start_y = self.funnel.y + self.funnel.funnel_height + 70
+
+        # Create new board with current level rows
+        self.galton_board = GaltonBoard(
+            physics_world=self.physics_world,
+            center_x=self.funnel.x,
+            start_y=pins_start_y,
+            rows=self.current_level,
+            spacing=100,  # Increased spacing for more width
+        )
 
     def set_level(self, level: int):
         """Set the current level and update button highlights"""
         self.current_level = level
         self._update_button_selection()
+        self._create_galton_board()  # Recreate pins with new level
         print(f"Level {level} selected")
 
     def set_balls(self, balls: int):
@@ -351,6 +374,10 @@ class Game:
 
         # Draw funnel
         self.funnel.draw(self.screen)
+
+        # Draw Galton board pins
+        if self.galton_board:
+            self.galton_board.draw(self.screen)
 
         # Draw physics objects (balls)
         self.physics_world.draw(self.screen)
