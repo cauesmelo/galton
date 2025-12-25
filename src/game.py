@@ -176,6 +176,23 @@ class Game:
         main_layer.manager.add_element(ball_button_200)
         self.ball_buttons[200] = ball_button_200
 
+        # Add SIMULATE button (action button with distinctive styling)
+        simulate_y = balls_start_y + (button_height + button_spacing) * 4 + padding * 2
+        simulate_button = UIBuilder.create_button(
+            x=padding,
+            y=simulate_y,
+            width=button_width,
+            height=button_height + 10,  # Slightly taller
+            text="SIMULATE",
+            on_click=self.start_simulation,
+            font_size=36,
+        )
+        # Override colors for action button (green/distinctive)
+        simulate_button.bg_color = (50, 150, 50)  # Green
+        simulate_button.hover_color = (70, 180, 70)  # Lighter green on hover
+        simulate_button.pressed_color = (30, 120, 30)  # Darker green when pressed
+        main_layer.manager.add_element(simulate_button)
+
         # Set initial button colors and highlight defaults
         self._update_button_selection()
 
@@ -192,6 +209,13 @@ class Game:
         self.current_balls = balls
         self._update_button_selection()
         print(f"Balls {balls} selected")
+
+    def start_simulation(self):
+        """Start the Galton Board simulation with current settings"""
+        print(
+            f"Starting simulation: Level {self.current_level}, Balls {self.current_balls}"
+        )
+        # TODO: Implement simulation logic here
 
     def _update_button_selection(self):
         """Update button colors to show which is selected"""
